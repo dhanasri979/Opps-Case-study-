@@ -1,0 +1,81 @@
+#include <iostream>
+using namespace std;
+
+class SmartPointer {
+private:
+    int* ptr;          // Raw pointer
+    int* refCount;     // Reference count
+
+public:
+    // Constructor
+    SmartPointer(int* p = nullptr) {
+        ptr = p;
+        if (p) {
+            refCount = new int(1);  // Initialize reference count to 1
+        } else {
+            refCount = nullptr;
+        }
+    }
+
+    // Copy Constructor (Reference Counting)
+    SmartPointer(const SmartPointer& sp) {
+        ptr = sp.ptr;
+        refCount = sp.refCount;
+
+        if (refCount) {
+            ++(*refCount);  // Increase count
+        }
+    }
+
+    // Move Constructor (Transfer Ownership)
+    SmartPointer(SmartPointer&& sp) {
+        ptr = sp.ptr;
+        refCount = sp.refCount;
+
+        sp.ptr = nullptr;
+        sp.refCount = nullptr;
+    }
+
+    // Destructor
+    ~SmartPointer() {
+        release();
+    }
+
+    // Release function to handle memory deletion safely
+    void release() {
+        if (refCount) {
+            --(*refCount);   // Decrease count
+            if (*refCount == 0) {
+                delete ptr;        // Delete raw pointer
+                delete refCount;   // Delete reference counter
+                cout << "Memory Freed!" << endl;
+            }
+        }
+    }
+
+    // Display value
+    void show() {
+        if (ptr)
+            cout << "Value: " << *ptr << ", Ref Count: " << *refCount << endl;
+        else
+            cout << "Null Pointer" << endl;
+    }
+};
+
+// Main to test Smart Pointer
+int main() {
+    SmartPointer sp1(new int(10));
+    sp1.show();  // Ref Count = 1
+
+    {
+        SmartPointer sp2 = sp1;   // Copy Constructor
+        sp2.show();               // Ref Count = 2
+    } // sp2 destroyed here → Ref Count becomes 1
+
+    sp1.show(); // Ref Count = 1
+
+    SmartPointer sp3 = SmartPointer(new int(20));  // Move Constructor
+    sp3.show();
+
+    return 0;
+}
